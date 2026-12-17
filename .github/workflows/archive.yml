@@ -1,0 +1,27 @@
+name: Archive code if secure
+on: push
+jobs:
+  archive:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@master
+        with:
+          persist-credentials: false # Keep the GitHub token out of the ZIP
+      - name: Run Snyk to check for vulnerabilities # No continue-on-error: any vulnerability stops the job here
+        uses: snyk/actions/node@master
+        env:
+          SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
+        with:
+          command: test
+          args: --all-projects
+      - name: Create ZIP with the source code
+        uses: ihiroky/archive-action@v1
+        with:
+          root_dir: .
+          file_path: ${{ runner.temp }}/security-threats.zip
+      - name: Upload ZIP as workflow artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: security-threats
+          path: ${{ runner.temp }}/security-threats.zip
+          if-no-files-found: error
